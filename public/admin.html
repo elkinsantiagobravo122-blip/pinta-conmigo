@@ -1,0 +1,19 @@
+﻿<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Panel privado de revisión y moderación de anuncios de pinta conmigo."><title>Administración</title><link rel="stylesheet" href="/styles.css?v=20261202"></head>
+<body>
+  <header class="topbar"><a class="brand" href="/"><img class="brand-thumb" src="/senor-pintando.jpg" alt="" width="112" height="112"> pinta conmigo</a></header>
+  <main>
+    <section class="hero"><div><h1>Revisión de reportes.</h1><p class="page-lead">Decide qué publicaciones se ocultan, se restauran o se retiran.</p></div></section>
+    <div id="adminStatus" role="alert"></div>
+    <div class="admin-tools">
+      <label>Buscar por referencia, título, alias o correo
+        <input id="adminSearch" type="search" placeholder="Ej. PC-7K3M9" autocomplete="off">
+      </label>
+      <button type="button" id="adminReload" class="button">Actualizar</button>
+    </div>
+    <section id="adminListings" class="gallery"></section>
+  </main>
+  <script src="/admin.js?v=20261201"></script>
+</body>
+</html>
