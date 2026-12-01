@@ -1,0 +1,184 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Directorio sencillo de oportunidades para artistas digitales">
+  <title>pinta conmigo — Directorio creativo</title>
+  <link rel="stylesheet" href="/styles.css?v=20261202">
+</head>
+<body>
+  <div class="intro" id="intro" role="presentation">
+    <div class="intro-half intro-left"></div>
+    <div class="intro-half intro-right"></div>
+    <p class="intro-word">pinta conmigo</p>
+  </div>
+  <header class="topbar topbar-home">
+    <a class="brand" href="/" aria-label="pinta conmigo">
+      <img class="brand-thumb" src="/senor-pintando.jpg" alt="" width="112" height="112">
+    </a>
+    <div class="topbar-menu">
+      <a class="brand-name" href="/">pinta conmigo</a>
+      <nav class="topnav" aria-label="Menú principal">
+        <button class="top-link" id="openAbout" type="button">sobre nosotros</button>
+        <button class="button button-primary" id="openPublish">publicar</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero hero-minimal" aria-label="Viejo pintando montaña">
+      <h1>Encuentra con quién colaborar.</h1>
+    </section>
+
+    <section class="controls" aria-label="Filtros">
+      <div class="segmented" id="typeFilters">
+        <button class="active" data-type="">Todos</button>
+        <button data-type="busco">Busco trabajo</button>
+        <button data-type="ofrezco">Ofrezco trabajo</button>
+      </div>
+      <label class="search-label">Buscar
+        <input id="searchInput" type="search" placeholder="Título, descripción o categoría" maxlength="80" autocomplete="off">
+      </label>
+      <label class="select-label">Categoría
+        <select id="categoryFilter"><option value="">Todas</option></select>
+      </label>
+    </section>
+
+    <section id="gallery" class="gallery" aria-live="polite"></section>
+  </main>
+
+  <dialog id="aboutDialog" class="modal modal-about">
+    <figure class="about-art">
+      <img src="/viejo-pintando-viejo.jpg" alt="Viejo pintando" width="928" height="1152">
+    </figure>
+    <div class="about-body">
+      <form method="dialog"><button class="modal-close" aria-label="Cerrar">×</button></form>
+      <h2>Sobre pinta conmigo</h2>
+      <p>Publica lo que buscas u ofreces sin crear cuenta. Tu correo se guarda y tu WhatsApp solo aparece si tú lo autorizas.</p>
+      <p>pinta conmigo reúne a ilustradores, diseñadores, animadores y fotógrafos con quienes necesitan su trabajo. Publicas en minutos y respondes desde donde ya estás.</p>
+    </div>
+  </dialog>
+
+  <dialog id="typeDialog" class="modal">
+    <form method="dialog">
+      <button class="modal-close" aria-label="Cerrar">×</button>
+    </form>
+    <h2>¿Qué quieres hacer?</h2>
+    <p>Elige una opción antes de continuar.</p>
+    <div class="choice-grid">
+      <button class="choice" type="button" data-type="busco">
+        <strong>Buscar trabajo</strong>
+        <span>Quiero que me contraten</span>
+      </button>
+      <button class="choice" type="button" data-type="ofrezco">
+        <strong>Ofrecer trabajo</strong>
+        <span>Quiero contratar a alguien</span>
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="publishDialog" class="modal modal-wide modal-publish">
+    <figure class="publish-art">
+      <img src="/hero-old-man-mountain.jpg" alt="Viejo pintando montaña" width="816" height="1284">
+    </figure>
+    <div class="publish-body">
+    <form method="dialog">
+      <button class="modal-close" aria-label="Cerrar">×</button>
+    </form>
+    <h2 id="publishTitle">Cuéntanos qué buscas</h2>
+    <form id="publishForm" novalidate>
+      <div class="honeypot" aria-hidden="true">
+        <label>Sitio web<input name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <div class="form-grid">
+        <label>Nombre o alias *<input name="alias" maxlength="60" required></label>
+        <label>Título *<input name="title" maxlength="100" required></label>
+        <label class="full">Descripción breve *<textarea name="description" maxlength="600" rows="4" required></textarea></label>
+        <label>Categoría *
+          <select name="category" required>
+            <option value="">Selecciona</option>
+            <option>Ilustración</option><option>Diseño gráfico</option>
+            <option>Animación</option><option>Arte 3D</option>
+            <option>Fotografía</option><option>Concept art</option>
+            <option>Otro</option>
+          </select>
+        </label>
+        <label>Tipo *
+          <select name="type" required>
+            <option value="">Selecciona</option>
+            <option value="busco">Busco trabajo</option>
+            <option value="ofrezco">Ofrezco trabajo</option>
+          </select>
+        </label>
+        <label class="full" id="expiryField" hidden>Se elimina el *
+          <input name="expiresAt" type="date">
+          <span class="field-hint">Elige una fecha hasta un mes desde hoy.</span>
+        </label>
+        <label>Correo privado *<input name="email" type="email" maxlength="254" required></label>
+        <label>WhatsApp *<input name="whatsapp" type="tel" placeholder="+52 55 1234 5678" maxlength="30" required></label>
+        <label class="full">Clave para borrar tu anuncio
+          <input name="deleteKey" type="password" minlength="6" maxlength="10" pattern="[A-Za-z0-9]{6,10}" autocomplete="new-password">
+          <span class="field-hint">6 a 10 letras o números. Si la eliges, podrás borrar el anuncio tú mismo con tu correo.</span>
+        </label>
+      </div>
+      <fieldset id="premiumField" hidden>
+        <legend>¿Cómo quieres publicar?</legend>
+        <label class="check"><input type="radio" name="premiumOption" value="free" checked> Gratis por 7 días</label>
+        <label class="check"><input type="radio" name="premiumOption" value="premium"> Premium · <span id="premiumPriceLabel">2 USD al mes</span></label>
+        <div id="premiumPayBox" hidden>
+          <div class="premium-benefits">
+            <strong>Con Premium tu anuncio:</strong>
+            <ul>
+              <li>Aparece primero en la galería.</li>
+              <li>Lleva la etiqueta Premium y tu apodo junto al símbolo.</li>
+              <li>Usa avatares exclusivos de personajes y criaturas, mucho más detallados.</li>
+              <li>Se mantiene destacado mientras renueves el mes.</li>
+            </ul>
+          </div>
+          <p class="field-hint">Paga primero y después envía el formulario. Lo destacaremos cuando confirmemos el pago.</p>
+          <a id="premiumPayLink" class="premium-pay-link" href="#" target="_blank" rel="noopener">Pagar con PayPal</a>
+          <div class="payment-reference">
+            <span>Referencia de pago</span>
+            <strong id="paymentReferenceValue">—</strong>
+            <button type="button" class="reference-copy" id="copyPaymentReference">Copiar</button>
+          </div>
+          <input type="hidden" name="paymentReference" id="paymentReferenceInput">
+          <p class="field-hint">Pega esta referencia en la nota del pago de PayPal. Si no puedes añadirla, envíanos el comprobante con tu correo.</p>
+          <label class="check"><input type="checkbox" name="premiumPaid"> Ya realicé el pago</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Elige un avatar</legend>
+        <div class="avatars" id="avatars"></div>
+      </fieldset>
+      <label class="check"><input type="checkbox" name="whatsappConsent"> Autorizo mostrar un botón de WhatsApp en mi anuncio.</label>
+      <div id="formErrors" class="form-errors" role="alert"></div>
+      <button class="button button-primary full-button" id="publishSubmit" type="submit">Publicar por 7 días</button>
+    </form>
+    </div>
+  </dialog>
+
+  <dialog id="detailDialog" class="modal modal-wide"><div id="detailContent"></div></dialog>
+
+  <dialog id="removeDialog" class="modal modal-remove">
+    <form method="dialog"><button class="modal-close" aria-label="Cerrar">×</button></form>
+    <h2>Quitar mi anuncio</h2>
+    <p class="remove-intro">Escribe el correo y la clave que elegiste al publicar. Así comprobamos que el anuncio es tuyo.</p>
+    <form id="removeForm" novalidate>
+      <label>Correo privado *<input name="email" type="email" maxlength="254" required></label>
+      <label>Clave *<input name="key" type="password" minlength="4" maxlength="10" autocomplete="current-password" required></label>
+      <div id="removeErrors" class="form-errors" role="alert"></div>
+      <button class="button button-primary full-button" type="submit">Buscar mis anuncios</button>
+    </form>
+    <div id="removeResult" hidden></div>
+  </dialog>
+
+  <footer>
+    <a href="/privacidad">Términos y privacidad</a>
+    <button type="button" id="openRemove">Quitar anuncio</button>
+    <a id="donateLink" href="#" target="_blank" rel="noopener" hidden>Donar</a>
+  </footer>
+  <script src="/app.js?v=20261201"></script>
+</body>
+</html>
