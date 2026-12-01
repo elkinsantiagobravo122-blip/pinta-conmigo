@@ -1,0 +1,13 @@
+{
+  "name": "artistas-directorio",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "expire": "node --env-file-if-exists=.env scripts/expire.js",
+    "test": "node --test"
+  }
+}
