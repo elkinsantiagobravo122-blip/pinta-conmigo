@@ -300,3 +300,17 @@ ode --test 19/19 (nuevo caso: sustitución de marcadores, escape de HTML, respal
 - [x] Se mantiene lex-wrap: a 320 px los tres botones se reparten en dos filas dentro del pie, sin desbordar.
 - [x] Pruebas: 
 ode --test 19/19; navegador con 60 anuncios a 320×582: pie fijo abajo al inicio y a mitad, botones clicables, 0 superposición al llegar al final (72 px de hueco), sin desbordamiento horizontal, diálogo «Quitar anuncio» por encima del pie y consola sin errores.
+
+## 52. Despliegue público en Render con Firestore
+- [x] Repositorio público elkinsantiagobravo122-blip/pinta-conmigo con el código (sin .env, sin data/store.json, sin claves).
+- [x] Servicio pinta-conmigo en Render, plan Free, región Oregón, Node 22, build 
+pm install, arranque 
+pm start, auto-deploy en main.
+- [x] Variables cargadas en Render por API: admin, PayPal live, Premium, donaciones y contacto; ninguna en el repositorio.
+- [x] Almacén migrado a Firestore (pinta-conmigo, base default) con cuenta de servicio pinta-store y rol oles.datastore.user; escritura por lotes y solo de documentos modificados.
+- [x] Sin credenciales de Firestore el servidor sigue usando STORE_FILE; las pruebas locales no tocan la nube.
+- [x] TRUST_PROXY=1 y clientIp() para que los límites por IP funcionen detrás del proxy (última IP de X-Forwarded-For).
+- [x] engines.node = 22.x para que --env-file-if-exists exista en Render.
+- [x] Se corrigió la subida de public/icons/*.svg, que faltaba y provocaba 404 en los avatares.
+- [x] Pruebas: 
+ode --test 21/21; Firestore real verificado (alta, recarga desde la nube y borrado); en producción, publicación, listado, borrado y persistencia tras reiniciar el servicio; HTTPS, CSP, HSTS y /privacidad sin marcadores.
