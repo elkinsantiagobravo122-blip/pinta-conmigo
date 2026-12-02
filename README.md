@@ -16,12 +16,27 @@ Abre `http://localhost:3000`.
 
 `npm start` carga `.env` automáticamente (`--env-file-if-exists`). Las variables también se pueden pasar directamente en PowerShell. No hagas commit de `.env`.
 
+## Despliegue
+
+Producción actual: **https://pinta-conmigo.onrender.com** (Render, plan Free, región Oregón), desde el repositorio público `elkinsantiagobravo122-blip/pinta-conmigo`.
+
+- Servicio: `srv-dc7jokh7lnhs73bvn270`, build `npm install`, arranque `npm start`, Node 22 (`engines` en `package.json`).
+- El plan Free no tiene disco persistente, así que el almacén vive en **Firestore** (`FIRESTORE_PROJECT_ID=pinta-conmigo`, base `default`) mediante la API REST y una cuenta de servicio con rol `roles/datastore.user`. Sin esas variables el servidor vuelve al archivo JSON local.
+- El plan Free duerme la instancia tras unos 15 minutos sin tráfico; la primera petición tarda en despertar. Los datos no se pierden porque están en Firestore.
+- `TRUST_PROXY=1` hace que los límites de intentos usen la IP real del visitante y no la del proxy.
+- Un `git push` a `main` despliega automáticamente. Las variables se cargan en Render, nunca en el repositorio.
+
 ## Variables
 
 | Variable | Uso |
 |---|---|
 | `PORT` | Puerto HTTP; por defecto 3000 |
 | `STORE_FILE` | Archivo JSON persistente; por defecto `data/store.json` |
+| `TRUST_PROXY` | `1` detrás de un proxy (Render, Cloud Run, túnel) para tomar la IP reenviada en los límites |
+| `FIRESTORE_PROJECT_ID` | Proyecto de Firestore; si se define junto a las credenciales, sustituye al archivo JSON |
+| `FIRESTORE_DATABASE_ID` | Base de datos de Firestore; por defecto `default` |
+| `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64` | Credenciales de cuenta de servicio en base64 (recomendado para Render) |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Credenciales de cuenta de servicio como JSON en una línea |
 | `ADMIN_PASSWORD` | Contraseña básica del panel `/admin`; obligatoria para usarlo |
 | `ADMIN_EMAIL` | Correo del administrador; no se publica |
 | `REPORT_DEDUPE_SECRET` | Secreto estable para huellas únicas de reportes |
