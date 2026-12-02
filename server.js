@@ -33,6 +33,11 @@ function emptyStore() {
 let data = emptyStore();
 
 async function loadStore() {
+  const firestore = firestoreConfig();
+  if (firestore) {
+    await loadFirestoreStore(firestore);
+    return;
+  }
   const STORE_FILE = getStoreFile();
   await fsp.mkdir(path.dirname(STORE_FILE), { recursive: true });
   let parsed = {};
@@ -51,7 +56,161 @@ async function loadStore() {
 }
 
 let writeQueue = Promise.resolve();
+
+const FIRESTORE_COLLECTIONS = ["listings", "reports", "subscriptions", "drafts", "notifications"];
+let firestoreSnapshot = null;
+let firestoreToken = null;
+
+function firestoreConfig() {
+  const projectId = process.env.FIRESTORE_PROJECT_ID || "";
+  const encoded = process.env.GOOGLE_SERVICE_ACCOUNT_JSON_BASE64 || "";
+  const raw = encoded
+    ? Buffer.from(encoded, "base64").toString("utf8")
+    : process.env.GOOGLE_SERVICE_ACCOUNT_JSON || "";
+  if (!projectId || !raw) return null;
+  try {
+    const credentials = JSON.parse(raw);
+    if (!credentials.client_email || !credentials.private_key) return null;
+    return {
+      projectId,
+      databaseId: process.env.FIRESTORE_DATABASE_ID || "default",
+      credentials
+    };
+  } catch {
+    return null;
+  }
+}
+
+function base64Url(value) {
+  return Buffer.from(value).toString("base64")
+    .replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+async function getFirestoreToken(config) {
+  if (firestoreToken && firestoreToken.expiresAt > Date.now() + 60000) return firestoreToken.value;
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = base64Url(JSON.stringify({
+    iss: config.credentials.client_email,
+    scope: "https://www.googleapis.com/auth/datastore",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: issuedAt,
+    exp: issuedAt + 3600
+  }));
+  const signature = crypto.createSign("RSA-SHA256")
+    .update(`${header}.${claims}`)
+    .sign(config.credentials.private_key)
+    .toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${header}.${claims}.${signature}`
+    }).toString(),
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error(`Firestore auth falló con ${response.status}`);
+  const payload = await response.json();
+  firestoreToken = { value: payload.access_token, expiresAt: Date.now() + (payload.expires_in || 3600) * 1000 };
+  return firestoreToken.value;
+}
+
+function firestoreBase(config) {
+  return `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${config.databaseId}`;
+}
+
+function firestoreDocPath(config, collection, id) {
+  return `projects/${config.projectId}/databases/${config.databaseId}/documents/${collection}/${id}`;
+}
+
+async function firestoreFetch(config, url, options = {}) {
+  const token = await getFirestoreToken(config);
+  return fetch(url, {
+    ...options,
+    headers: { ...(options.headers || {}), authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(10000)
+  });
+}
+
+async function loadFirestoreStore(config) {
+  const base = emptyStore();
+  const snapshot = new Map();
+  for (const collection of FIRESTORE_COLLECTIONS) {
+    const records = [];
+    const saved = new Map();
+    let pageToken = "";
+    do {
+      const url = new URL(`${firestoreBase(config)}/documents/${collection}`);
+      url.searchParams.set("pageSize", "300");
+      if (pageToken) url.searchParams.set("pageToken", pageToken);
+      const response = await firestoreFetch(config, url.toString());
+      if (!response.ok) throw new Error(`Firestore lectura ${collection} falló con ${response.status}`);
+      const payload = await response.json();
+      for (const document of payload.documents || []) {
+        const raw = document.fields && document.fields.json && document.fields.json.stringValue;
+        if (!raw) continue;
+        let record;
+        try { record = JSON.parse(raw); } catch { continue; }
+        if (!record || typeof record.id !== "string") continue;
+        records.push(record);
+        saved.set(record.id, JSON.stringify(record));
+      }
+      pageToken = payload.nextPageToken || "";
+    } while (pageToken);
+    base[collection] = records;
+    snapshot.set(collection, saved);
+  }
+  data = base;
+  firestoreSnapshot = snapshot;
+}
+
+async function saveFirestore(config) {
+  const previous = firestoreSnapshot || new Map();
+  const next = new Map();
+  const writes = [];
+  for (const collection of FIRESTORE_COLLECTIONS) {
+    const before = previous.get(collection) || new Map();
+    const current = new Map();
+    for (const record of data[collection]) {
+      if (!record || typeof record.id !== "string") continue;
+      const json = JSON.stringify(record);
+      current.set(record.id, json);
+      if (before.get(record.id) !== json) {
+        writes.push({
+          update: {
+            name: firestoreDocPath(config, collection, record.id),
+            fields: { json: { stringValue: json } }
+          }
+        });
+      }
+    }
+    for (const id of before.keys()) {
+      if (!current.has(id)) writes.push({ delete: firestoreDocPath(config, collection, id) });
+    }
+    next.set(collection, current);
+  }
+  for (let index = 0; index < writes.length; index += 400) {
+    const chunk = writes.slice(index, index + 400);
+    const response = await firestoreFetch(config, `${firestoreBase(config)}/documents:commit`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ writes: chunk })
+    });
+    if (!response.ok) {
+      firestoreSnapshot = null;
+      throw new Error(`Firestore escritura falló con ${response.status}`);
+    }
+  }
+  firestoreSnapshot = next;
+}
+
 async function saveStore() {
+  const firestore = firestoreConfig();
+  if (firestore) {
+    writeQueue = writeQueue.catch(() => {}).then(() => saveFirestore(firestore));
+    return writeQueue;
+  }
   const STORE_FILE = getStoreFile();
   await fsp.mkdir(path.dirname(STORE_FILE), { recursive: true });
   const tempFile = `${STORE_FILE}.tmp`;
