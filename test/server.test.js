@@ -1178,3 +1178,29 @@ test("detrás de un proxy cada IP conserva su propio límite", async () => {
     await new Promise(resolve => instance.server.close(resolve));
   }
 });
+
+test("sin credenciales de Firestore se usa el archivo local", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "firestore-fallback-"));
+  const storeFile = path.join(dir, "store.json");
+  const prevProject = process.env.FIRESTORE_PROJECT_ID;
+  process.env.FIRESTORE_PROJECT_ID = "pinta-pruebas-sin-credenciales";
+  const instance = await startServer(storeFile);
+  try {
+    const result = await request(instance.base, "/api/listings", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        alias: "Respaldo", title: "Prueba de respaldo local", description: "Sin credenciales debe escribir en el archivo.",
+        category: "Diseño", type: "busco", email: "respaldo@example.com",
+        whatsapp: "+52 55 3333 4444", whatsappConsent: true, avatar: "avatar-2", website: ""
+      })
+    });
+    assert.equal(result.response.status, 201);
+    const stored = JSON.parse(await fs.readFile(storeFile, "utf8"));
+    assert.equal(stored.listings.length, 1);
+  } finally {
+    if (prevProject === undefined) delete process.env.FIRESTORE_PROJECT_ID;
+    else process.env.FIRESTORE_PROJECT_ID = prevProject;
+    await new Promise(resolve => instance.server.close(resolve));
+  }
+});
